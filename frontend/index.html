@@ -497,8 +497,12 @@
       <button class="secondary" id="recallBtn" type="button" disabled>Chhotu bhool gaya</button>
       <button class="secondary" id="finishBtn" type="button" disabled>Topic khatam</button>
       <label class="auto-speak">
-        <input type="checkbox" id="autoSpeak"> Jawab bolkar sunao
+        <input type="checkbox" id="autoSpeak" checked> Jawab bolkar sunao
       </label>
+    </div>
+
+    <div id="tapToPlayWrap" style="display:none; margin-top:0.65rem;">
+      <button type="button" id="tapToPlayBtn">Sunne ke liye tap karein</button>
     </div>
 
     <div id="finishConfirmBox" class="card">
@@ -556,11 +560,73 @@
     const finalRecallQuestionEl = document.getElementById("finalRecallQuestion");
     const finalRecallInput = document.getElementById("finalRecallInput");
     const finalRecallScoreEl = document.getElementById("finalRecallScore");
+    const tapToPlayWrap = document.getElementById("tapToPlayWrap");
+    const tapToPlayBtn = document.getElementById("tapToPlayBtn");
     let sessionId = null;
     let sessionClosed = false;
     let finalRecallActive = false;
     let finalRecallQueue = [];
     let lastReply = "";
+    let currentAudio = null;
+    let currentAudioUrl = null;
+    let currentSpeechResolve = null;
+    let speechSeq = 0;
+
+    // Real limit from https://docs.sarvam.ai/api-reference-docs/text-to-speech/convert.md (bulbul:v3 REST): 2,500 chars
+    const TTS_MAX_CHARS = 2500;
+
+    function stopSpeech() {
+      speechSeq += 1;
+      if (currentSpeechResolve) {
+        const done = currentSpeechResolve;
+        currentSpeechResolve = null;
+        done(false);
+      }
+      if (currentAudio) {
+        currentAudio.onended = null;
+        currentAudio.onerror = null;
+        currentAudio.pause();
+        currentAudio = null;
+      }
+      if (currentAudioUrl) {
+        URL.revokeObjectURL(currentAudioUrl);
+        currentAudioUrl = null;
+      }
+      tapToPlayWrap.style.display = "none";
+      tapToPlayBtn.onclick = null;
+    }
+
+    function splitForSpeech(text, maxChars = TTS_MAX_CHARS) {
+      const cleaned = (text || "").trim();
+      if (!cleaned) return [];
+      if (cleaned.length <= maxChars) return [cleaned];
+
+      const parts = cleaned.split(/(?<=[।.?!])\s+/);
+      const chunks = [];
+      let buf = "";
+      for (const part of parts) {
+        if (!part) continue;
+        if (part.length > maxChars) {
+          if (buf) {
+            chunks.push(buf);
+            buf = "";
+          }
+          for (let i = 0; i < part.length; i += maxChars) {
+            chunks.push(part.slice(i, i + maxChars));
+          }
+          continue;
+        }
+        const candidate = buf ? (buf + " " + part) : part;
+        if (candidate.length <= maxChars) {
+          buf = candidate;
+        } else {
+          if (buf) chunks.push(buf);
+          buf = part;
+        }
+      }
+      if (buf) chunks.push(buf);
+      return chunks;
+    }
 
     function setStatus(text, loading = false) {
       statusEl.textContent = text;
@@ -576,6 +642,7 @@
     }
 
     function resetUI() {
+      stopSpeech();
       sessionId = null;
       sessionClosed = false;
       finalRecallActive = false;
@@ -597,6 +664,7 @@
     }
 
     async function startTopic(topic) {
+      stopSpeech();
       const r = await fetch("/api/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -690,18 +758,73 @@
     }
 
     async function speakText(text) {
-      if (!text) return;
-      try {
-        const r = await fetch("/api/speak", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text })
+      const chunks = splitForSpeech(text);
+      if (!chunks.length) return;
+      stopSpeech();
+      const mySeq = speechSeq;
+
+      for (const chunk of chunks) {
+        if (mySeq !== speechSeq) return;
+        let r;
+        try {
+          r = await fetch("/api/speak", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: chunk })
+          });
+        } catch (err) {
+          if (mySeq === speechSeq) setStatus("Speech error: " + err.message);
+          return;
+        }
+        if (mySeq !== speechSeq) return;
+        if (!r.ok) {
+          setStatus("Speech error: " + (await r.text()));
+          return;
+        }
+
+        const blob = await r.blob();
+        if (mySeq !== speechSeq) return;
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        currentAudio = audio;
+        currentAudioUrl = url;
+
+        const ended = await new Promise((resolve) => {
+          currentSpeechResolve = resolve;
+          audio.onended = () => {
+            if (currentSpeechResolve === resolve) currentSpeechResolve = null;
+            resolve(true);
+          };
+          audio.onerror = () => {
+            if (currentSpeechResolve === resolve) currentSpeechResolve = null;
+            if (mySeq === speechSeq) setStatus("Speech error: audio play nahi ho paya.");
+            resolve(false);
+          };
+          audio.play().catch(() => {
+            if (mySeq !== speechSeq) {
+              if (currentSpeechResolve === resolve) currentSpeechResolve = null;
+              resolve(false);
+              return;
+            }
+            tapToPlayWrap.style.display = "block";
+            setStatus("Auto-play ruka hua hai. Sunne ke liye button tap karein.");
+            tapToPlayBtn.onclick = () => {
+              tapToPlayWrap.style.display = "none";
+              audio.play().catch((playErr) => {
+                if (currentSpeechResolve === resolve) currentSpeechResolve = null;
+                if (mySeq === speechSeq) setStatus("Speech error: " + playErr.message);
+                resolve(false);
+              });
+            };
+          });
         });
-        if (!r.ok) { setStatus("Speech error: " + (await r.text())); return; }
-        const url = URL.createObjectURL(await r.blob());
-        await new Audio(url).play();
-      } catch (err) {
-        setStatus("Speech error: " + err.message);
+
+        if (currentAudio === audio) currentAudio = null;
+        if (currentAudioUrl === url) {
+          URL.revokeObjectURL(url);
+          currentAudioUrl = null;
+        }
+        if (!ended || mySeq !== speechSeq) return;
       }
     }
 
@@ -948,7 +1071,7 @@
           addMsg(firstQ, "chhotu");
           lastReply = firstQ;
           setStatus("Final recall round shuru! (" + finalRecallQueue.length + " sawaal)");
-          if (autoSpeakEl.checked) speakText(data.summary);
+          if (autoSpeakEl.checked) speakText(data.summary + " " + firstQ);
         } else {
           sessionClosed = true;
           const scoreStr = data.recall_score + "/" + data.recall_total;
@@ -989,8 +1112,11 @@
           sessionClosed = true;
           finalRecallBox.style.display = "none";
           const scoreStr = data.recall_score + "/" + data.recall_total;
+          const closeMsg = "Aapne Chhotu ko sab yaad dila diya! Final recall score: " + scoreStr;
           addSummaryCard("Session Band Ho Gaya", "Aapne Chhotu ko sab yaad dila diya!", scoreStr);
+          lastReply = closeMsg;
           setStatus("Session band ho gaya! Final recall score: " + scoreStr);
+          if (autoSpeakEl.checked) speakText(closeMsg);
         } else {
           const nextQ = finalRecallQueue[0];
           finalRecallQuestionEl.textContent = nextQ;
