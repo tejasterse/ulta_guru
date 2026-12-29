@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ulta Guru: Chhotu</title>
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #FAFAFA;
+      --border: #E5E5E5;
+      --text: #111111;
+      --muted: #6B6B6B;
+      --primary: #111111;
+      --primary-hover: #333333;
+      --accent: #F97316;
+      --record: #DC2626;
+      --success: #15803D;
+      --danger: #B91C1C;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-weight: 400;
+      font-size: 16px;
+      line-height: 1.5;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0 1rem 2rem;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .site-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.25rem 0 0.9rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.25rem;
+    }
+    .wordmark {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0;
+      color: var(--text);
+    }
+    .tagline {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      margin-bottom: 1rem;
+    }
+    .card-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 0 0 0.65rem;
+    }
+
+    /* Topic bar */
+    .topic-bar {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin: 0;
+    }
+    #activeTopic {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 0.55rem;
+    }
+    #activeTopic:empty {
+      display: none;
+    }
+
+    /* Chat area */
+    #log {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      height: 380px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    .msg-group {
+      display: flex;
+      flex-direction: column;
+      max-width: 82%;
+    }
+    .msg-group.teacher {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+    .msg-group.chhotu {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+    .sender-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0.25rem 0.2rem;
+    }
+    .msg {
+      padding: 0.7rem 0.95rem;
+      border-radius: 12px;
+      font-size: 1rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .msg.teacher {
+      background: var(--primary);
+      border: 1px solid var(--primary);
+      color: #FFFFFF;
+    }
+    .msg.chhotu {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    /* Flag & verdict badges */
+    .flag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      margin-top: 0.5rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background: #FFF7ED;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .flag::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .verdict-ok {
+      display: inline-flex;
+      align-items: center;
+      margin-top: 0.5rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--success);
+      color: var(--success);
+      font-size: 0.8rem;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .verdict-bad {
+      display: inline-flex;
+      align-items: center;
+      margin-top: 0.5rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      font-size: 0.8rem;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    /* Final summary card */
+    .msg.summary-card {
+      background: var(--bg);
+      border: 1px solid var(--text);
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      padding: 1rem 1.15rem;
+      width: 100%;
+    }
+    .summary-heading {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+    .summary-score-big {
+      font-size: 2rem;
+      font-weight: 600;
+      line-height: 1.15;
+      color: var(--text);
+      margin-top: 0.25rem;
+    }
+    .summary-score-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Inputs & buttons */
+    form {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    #teachForm {
+      margin-top: 0;
+    }
+    input[type="text"],
+    input:not([type="checkbox"]) {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      padding: 0 0.85rem;
+      font-family: inherit;
+      font-size: 1rem;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+    }
+    input[type="text"]:focus,
+    input:not([type="checkbox"]):focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.25);
+    }
+    input::placeholder {
+      color: var(--muted);
+    }
+    input:disabled {
+      background: var(--surface);
+      color: var(--muted);
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    button {
+      height: 40px;
+      padding: 0 1rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1px solid var(--primary);
+      border-radius: 8px;
+      background: var(--primary);
+      color: #FFFFFF;
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    button:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Secondary buttons */
+    button.secondary {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--text);
+    }
+    button.secondary:hover:not(:disabled) {
+      background: var(--surface);
+      border-color: var(--text);
+    }
+
+    button.danger {
+      background: var(--danger);
+      color: #FFFFFF;
+      border-color: var(--danger);
+    }
+    button.danger:hover:not(:disabled) {
+      background: #991B1B;
+      border-color: #991B1B;
+    }
+
+    /* Round mic button */
+    button.mic {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 600;
+      flex-shrink: 0;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--text);
+    }
+    button.mic:hover:not(:disabled) {
+      background: var(--surface);
+      border-color: var(--text);
+    }
+    button.mic.recording {
+      background: var(--bg);
+      border-color: var(--record);
+      color: var(--record);
+      animation: mic-pulse 1.15s ease-out infinite;
+    }
+    @keyframes mic-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); }
+      70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+
+    /* Secondary controls row */
+    .controls {
+      margin-top: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .auto-speak {
+      font-size: 0.88rem;
+      font-weight: 400;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-left: auto;
+      cursor: pointer;
+    }
+    .auto-speak input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Recall & finish cards */
+    #recallBox,
+    #finishConfirmBox,
+    #finalRecallBox {
+      display: none;
+      margin-top: 0.9rem;
+    }
+    #recallQuestion,
+    #finalRecallQuestion {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.65rem;
+    }
+    #recallScore,
+    #finalRecallScore {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.55rem;
+    }
+
+    /* Status & loading indicator */
+    #status {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 0.85rem;
+      min-height: 1.4rem;
+    }
+    #status.loading::before {
+      content: "";
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      border-top-color: var(--text);
+      animation: spin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Mobile responsive (375px+) */
+    @media (max-width: 520px) {
+      body { padding: 0 0.75rem 1.5rem; }
+      .site-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.2rem;
+        padding: 1rem 0 0.75rem;
+      }
+      .topic-bar {
+        flex-wrap: wrap;
+      }
+      .topic-bar input {
+        flex: 1 1 100%;
+      }
+      .topic-bar button {
+        flex: 1;
+        font-size: 0.82rem;
+        padding: 0 0.6rem;
+      }
+      #log {
+        height: 300px;
+        padding: 0.75rem;
+      }
+      .msg-group {
+        max-width: 92%;
+      }
+      .controls button {
+        font-size: 0.82rem;
+        padding: 0 0.7rem;
+      }
+      .auto-speak {
+        margin-left: 0;
+        width: 100%;
+        padding-top: 0.2rem;
+      }
+      #teachForm button:not(.mic),
+      #recallForm button:not(.mic),
+      #finalRecallForm button:not(.mic) {
+        padding: 0 0.8rem;
+        font-size: 0.85rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="site-header">
+      <h1 class="wordmark">Ulta Guru</h1>
+      <p class="tagline">Chhotu ko sikhaiye</p>
+    </header>
+
+    <section class="card">
+      <div class="card-title">Topic</div>
+      <form id="topicForm" class="topic-bar">
+        <input id="topicInput" placeholder="Topic likhiye (e.g. Photosynthesis)..." autocomplete="off">
+        <button type="submit" id="startTopicBtn">Topic shuru karo</button>
+        <button type="button" class="secondary" id="resetBtn">Naya session</button>
+      </form>
+      <div id="activeTopic"></div>
+    </section>
+
+    <div id="log" aria-live="polite"></div>
+
+    <form id="teachForm">
+      <input id="text" placeholder="Chhotu ko kuch sikhaiye..." autocomplete="off" required disabled>
+      <button type="button" class="secondary mic" id="micBtn" title="Hold to record (max 30s)" aria-label="Hold to record" disabled>Bolo</button>
+      <button type="submit" id="teachBtn" disabled>Sikhao</button>
+    </form>
+
+    <div class="controls">
+      <button class="secondary" id="speakLast" type="button">Last reply sunao</button>
+      <button class="secondary" id="recallBtn" type="button" disabled>Chhotu bhool gaya</button>
+      <button class="secondary" id="finishBtn" type="button" disabled>Topic khatam</button>
+      <label class="auto-speak">
+        <input type="checkbox" id="autoSpeak"> Jawab bolkar sunao
+      </label>
+    </div>
+
+    <div id="finishConfirmBox" class="card">
+      <div class="card-title">Session End</div>
+      <div style="margin-bottom:0.65rem; font-weight:500;">Kya aur kuch sikhana hai?</div>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <button type="button" class="secondary" id="confirmMoreBtn">Haan, aur hai</button>
+        <button type="button" class="danger" id="confirmDoneBtn">Nahi, khatam</button>
+      </div>
+    </div>
+
+    <div id="recallBox" class="card">
+      <div class="card-title">Chhotu bhool gaya</div>
+      <div id="recallQuestion"></div>
+      <form id="recallForm">
+        <input id="recallInput" placeholder="Yaad dilaiye (text ya Bolo)..." autocomplete="off" required>
+        <button type="button" class="secondary mic" id="recallMicBtn" title="Hold to record (max 30s)" aria-label="Hold to record">Bolo</button>
+        <button type="submit">Jawab do</button>
+      </form>
+      <div id="recallScore">Score: 0/0</div>
+    </div>
+
+    <div id="finalRecallBox" class="card">
+      <div class="card-title">Final Recall Round</div>
+      <div id="finalRecallQuestion"></div>
+      <form id="finalRecallForm">
+        <input id="finalRecallInput" placeholder="Aakhiri recall jawab (text ya Bolo)..." autocomplete="off" required>
+        <button type="button" class="secondary mic" id="finalRecallMicBtn" title="Hold to record (max 30s)" aria-label="Hold to record">Bolo</button>
+        <button type="submit">Answer karo</button>
+      </form>
+      <div id="finalRecallScore">Score: 0/0</div>
+    </div>
+
+    <div id="status">Topic likhkar "Topic shuru karo" dabayiye.</div>
+  </div>
+
+  <script>
+    const log = document.getElementById("log");
+    const statusEl = document.getElementById("status");
+    const autoSpeakEl = document.getElementById("autoSpeak");
+    const topicInput = document.getElementById("topicInput");
+    const startTopicBtn = document.getElementById("startTopicBtn");
+    const activeTopicEl = document.getElementById("activeTopic");
+    const teachInput = document.getElementById("text");
+    const micBtn = document.getElementById("micBtn");
+    const teachBtn = document.getElementById("teachBtn");
+    const recallBtn = document.getElementById("recallBtn");
+    const finishBtn = document.getElementById("finishBtn");
+    const finishConfirmBox = document.getElementById("finishConfirmBox");
+    const recallBox = document.getElementById("recallBox");
+    const recallQuestionEl = document.getElementById("recallQuestion");
+    const recallInput = document.getElementById("recallInput");
+    const recallScoreEl = document.getElementById("recallScore");
+    const finalRecallBox = document.getElementById("finalRecallBox");
+    const finalRecallQuestionEl = document.getElementById("finalRecallQuestion");
+    const finalRecallInput = document.getElementById("finalRecallInput");
+    const finalRecallScoreEl = document.getElementById("finalRecallScore");
+    let sessionId = null;
+    let sessionClosed = false;
+    let finalRecallActive = false;
+    let finalRecallQueue = [];
+    let lastReply = "";
+
+    function setStatus(text, loading = false) {
+      statusEl.textContent = text;
+      statusEl.classList.toggle("loading", loading);
+    }
+
+    function setTeachingEnabled(enabled) {
+      teachInput.disabled = !enabled;
+      micBtn.disabled = !enabled;
+      teachBtn.disabled = !enabled;
+      recallBtn.disabled = !enabled;
+      finishBtn.disabled = !enabled;
+    }
+
+    function resetUI() {
+      sessionId = null;
+      sessionClosed = false;
+      finalRecallActive = false;
+      finalRecallQueue = [];
+      lastReply = "";
+      log.innerHTML = "";
+      topicInput.disabled = false;
+      startTopicBtn.disabled = false;
+      topicInput.value = "";
+      activeTopicEl.textContent = "";
+      recallBox.style.display = "none";
+      finishConfirmBox.style.display = "none";
+      finalRecallBox.style.display = "none";
+      recallScoreEl.textContent = "Score: 0/0";
+      finalRecallScoreEl.textContent = "Score: 0/0";
+      setTeachingEnabled(false);
+      setStatus("Topic likhkar \"Topic shuru karo\" dabayiye.");
+      topicInput.focus();
+    }
+
+    async function startTopic(topic) {
+      const r = await fetch("/api/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic: topic || "" })
+      });
+      if (!r.ok) {
+        setStatus("Session error: " + (await r.text()));
+        return;
+      }
+      const data = await r.json();
+      sessionId = data.session_id;
+      sessionClosed = false;
+      finalRecallActive = false;
+      finalRecallQueue = [];
+      log.innerHTML = "";
+      lastReply = "";
+      recallBox.style.display = "none";
+      finishConfirmBox.style.display = "none";
+      finalRecallBox.style.display = "none";
+      recallScoreEl.textContent = "Score: 0/0";
+      finalRecallScoreEl.textContent = "Score: 0/0";
+      topicInput.disabled = true;
+      startTopicBtn.disabled = true;
+      activeTopicEl.textContent = "Topic: " + data.topic;
+      setTeachingEnabled(true);
+      teachInput.focus();
+      setStatus("Naya session shuru hua (" + data.topic + ").");
+    }
+
+    function addMsg(text, cls, noteText, noteClass) {
+      const group = document.createElement("div");
+      group.className = "msg-group " + cls;
+
+      const label = document.createElement("div");
+      label.className = "sender-label";
+      label.textContent = cls === "teacher" ? "Aap" : "Chhotu";
+      group.appendChild(label);
+
+      const div = document.createElement("div");
+      div.className = "msg " + cls;
+      div.textContent = text;
+      if (noteText) {
+        const n = document.createElement("div");
+        n.className = noteClass || "flag";
+        n.textContent = noteText;
+        div.appendChild(n);
+      }
+      group.appendChild(div);
+      log.appendChild(group);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function addSummaryCard(headingText, bodyText, scoreText) {
+      const group = document.createElement("div");
+      group.className = "msg-group chhotu";
+      group.style.maxWidth = "100%";
+
+      const label = document.createElement("div");
+      label.className = "sender-label";
+      label.textContent = "Chhotu";
+      group.appendChild(label);
+
+      const card = document.createElement("div");
+      card.className = "msg chhotu summary-card";
+
+      const h = document.createElement("div");
+      h.className = "summary-heading";
+      h.textContent = headingText;
+      card.appendChild(h);
+
+      if (bodyText) {
+        const b = document.createElement("div");
+        b.textContent = bodyText;
+        card.appendChild(b);
+      }
+      if (scoreText) {
+        const sl = document.createElement("div");
+        sl.className = "summary-score-label";
+        sl.style.marginTop = "0.75rem";
+        sl.textContent = "Final Recall Score";
+        card.appendChild(sl);
+
+        const sc = document.createElement("div");
+        sc.className = "summary-score-big";
+        sc.textContent = scoreText;
+        card.appendChild(sc);
+      }
+      group.appendChild(card);
+      log.appendChild(group);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function speakText(text) {
+      if (!text) return;
+      try {
+        const r = await fetch("/api/speak", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        if (!r.ok) { setStatus("Speech error: " + (await r.text())); return; }
+        const url = URL.createObjectURL(await r.blob());
+        await new Audio(url).play();
+      } catch (err) {
+        setStatus("Speech error: " + err.message);
+      }
+    }
+
+    function pickExt(mimeType) {
+      if (!mimeType) return "webm";
+      if (mimeType.includes("wav")) return "wav";
+      if (mimeType.includes("mp3") || mimeType.includes("mpeg")) return "mp3";
+      if (mimeType.includes("ogg")) return "ogg";
+      if (mimeType.includes("mp4")) return "mp4";
+      return "webm";
+    }
+
+    function attachHoldToRecord(btn, targetInput) {
+      let recorder = null;
+      let stream = null;
+      let chunks = [];
+      let stopTimer = null;
+      let startedAt = 0;
+      let active = false;
+
+      async function start(e) {
+        e.preventDefault();
+        if (active || btn.disabled) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+          setStatus("Is browser mein mic recording support nahi hai.");
+          return;
+        }
+        active = true;
+        chunks = [];
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (err) {
+          active = false;
+          if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+            setStatus("Mic permission denied. Browser settings mein microphone allow kijiye.");
+          } else {
+            setStatus("Mic error: " + err.message);
+          }
+          return;
+        }
+        if (!active) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+        };
+        recorder.onstop = async () => {
+          clearTimeout(stopTimer);
+          stream.getTracks().forEach(t => t.stop());
+          btn.classList.remove("recording");
+          const rawMime = recorder.mimeType || "audio/webm";
+          const cleanMime = rawMime.split(";")[0];
+          const blob = new Blob(chunks, { type: cleanMime });
+          if (Date.now() - startedAt < 350 || blob.size < 512) {
+            setStatus("Recording bahut chhoti thi. Bolo ko 1-2 second daba kar boliye.");
+            return;
+          }
+          setStatus("Awaaz samajh raha hoon...", true);
+          try {
+            const fd = new FormData();
+            fd.append("file", blob, "recording." + pickExt(cleanMime));
+            const r = await fetch("/api/transcribe", { method: "POST", body: fd });
+            if (!r.ok) throw new Error(await r.text());
+            const data = await r.json();
+            targetInput.value = data.text || "";
+            targetInput.focus();
+            setStatus(data.text ? "Text ready hai. Check karke bhejiye." : "Kuch sunai nahi diya, phir se boliye.");
+          } catch (err) {
+            setStatus("Transcribe error: " + err.message);
+          }
+        };
+        startedAt = Date.now();
+        btn.classList.add("recording");
+        setStatus("Sun raha hoon... (chhodne par rukega, max 30s)");
+        recorder.start(250);
+        stopTimer = setTimeout(() => {
+          if (active && recorder && recorder.state === "recording") {
+            active = false;
+            recorder.stop();
+          }
+        }, 30000);
+      }
+
+      function stop() {
+        if (!active) return;
+        active = false;
+        if (recorder && recorder.state === "recording") {
+          recorder.stop();
+        }
+      }
+
+      btn.addEventListener("pointerdown", start);
+      btn.addEventListener("pointerup", stop);
+      btn.addEventListener("pointerleave", stop);
+      btn.addEventListener("pointercancel", stop);
+    }
+
+    attachHoldToRecord(micBtn, teachInput);
+    attachHoldToRecord(document.getElementById("recallMicBtn"), recallInput);
+    attachHoldToRecord(document.getElementById("finalRecallMicBtn"), finalRecallInput);
+
+    document.getElementById("topicForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await startTopic(topicInput.value.trim());
+    });
+
+    document.getElementById("teachForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = teachInput.value.trim();
+      if (!text || !sessionId || sessionClosed) return;
+      teachInput.value = "";
+      addMsg(text, "teacher");
+      setStatus("Chhotu soch raha hai...", true);
+      try {
+        const r = await fetch("/api/teach", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId, text })
+        });
+        if (!r.ok) throw new Error(await r.text());
+        const data = await r.json();
+        lastReply = data.reply;
+        addMsg(data.reply, "chhotu", data.flagged ? ("Flag: " + (data.detail || "correction detected")) : null, "flag");
+        setStatus("Flags so far: " + data.flag_count + (data.retried ? " (ek baar dobara likha gaya)" : ""));
+        if (autoSpeakEl.checked) speakText(data.reply);
+      } catch (err) {
+        setStatus("Error: " + err.message);
+      }
+    });
+
+    document.getElementById("recallBtn").addEventListener("click", async () => {
+      if (!sessionId || sessionClosed) return;
+      setStatus("Chhotu soch raha hai kya bhoola...", true);
+      try {
+        const r = await fetch("/api/recall/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId })
+        });
+        if (!r.ok) throw new Error(await r.text());
+        const data = await r.json();
+        lastReply = data.question;
+        recallQuestionEl.textContent = data.question;
+        recallScoreEl.textContent = "Score: " + data.score.correct + "/" + data.score.total;
+        recallInput.value = "";
+        recallBox.style.display = "block";
+        recallInput.focus();
+        addMsg(data.question, "chhotu");
+        setStatus("Chhotu ko yaad dilaiye!");
+        if (autoSpeakEl.checked) speakText(data.question);
+      } catch (err) {
+        setStatus("Recall error: " + err.message);
+      }
+    });
+
+    document.getElementById("recallForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const answer = recallInput.value.trim();
+      if (!answer || !sessionId || sessionClosed) return;
+      recallInput.value = "";
+      addMsg(answer, "teacher");
+      setStatus("Jawab check ho raha hai...", true);
+      try {
+        const r = await fetch("/api/recall/answer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId, answer })
+        });
+        if (!r.ok) throw new Error(await r.text());
+        const data = await r.json();
+        const label = data.correct ? "Sahi jawab! " : "Alag jawab. ";
+        const note = label + data.detail + " (Sikhaya tha: " + data.fact + ")";
+        recallScoreEl.textContent = "Score: " + data.score.correct + "/" + data.score.total;
+        addMsg("Score: " + data.score.correct + "/" + data.score.total, "chhotu", note, data.correct ? "verdict-ok" : "verdict-bad");
+        setStatus(label + "Score: " + data.score.correct + "/" + data.score.total);
+        recallBox.style.display = "none";
+      } catch (err) {
+        setStatus("Recall error: " + err.message);
+      }
+    });
+
+    finishBtn.addEventListener("click", async () => {
+      if (!sessionId || sessionClosed) return;
+      setStatus("Chhotu pooch raha hai...", true);
+      try {
+        const r = await fetch("/api/session/" + sessionId + "/finish-check", { method: "POST" });
+        if (!r.ok) throw new Error(await r.text());
+        const data = await r.json();
+        lastReply = data.question;
+        addMsg(data.question, "chhotu");
+        finishConfirmBox.style.display = "block";
+        setStatus("Topic khatam karein?");
+        if (autoSpeakEl.checked) speakText(data.question);
+      } catch (err) {
+        setStatus("Finish error: " + err.message);
+      }
+    });
+
+    document.getElementById("confirmMoreBtn").addEventListener("click", async () => {
+      if (!sessionId || sessionClosed) return;
+      try {
+        const r = await fetch("/api/session/" + sessionId + "/finish", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ confirm: false })
+        });
+        if (!r.ok) throw new Error(await r.text());
+        finishConfirmBox.style.display = "none";
+        teachInput.focus();
+        setStatus("Theek hai, aur sikhaiye!");
+      } catch (err) {
+        setStatus("Finish error: " + err.message);
+      }
+    });
+
+    document.getElementById("confirmDoneBtn").addEventListener("click", async () => {
+      if (!sessionId || sessionClosed || finalRecallActive) return;
+      setStatus("Final summary ban rahi hai...", true);
+      try {
+        const r = await fetch("/api/session/" + sessionId + "/finish", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ confirm: true })
+        });
+        if (!r.ok) throw new Error(await r.text());
+        const data = await r.json();
+        finishConfirmBox.style.display = "none";
+        recallBox.style.display = "none";
+        setTeachingEnabled(false);
+        lastReply = data.summary;
+        addSummaryCard("Final Summary", data.summary, null);
+
+        if (data.recall_queue && data.recall_queue.length) {
+          finalRecallActive = true;
+          finalRecallQueue = data.recall_queue.slice();
+          const firstQ = finalRecallQueue[0];
+          finalRecallQuestionEl.textContent = firstQ;
+          finalRecallScoreEl.textContent = "Baaki sawaal: " + finalRecallQueue.length;
+          finalRecallInput.value = "";
+          finalRecallBox.style.display = "block";
+          finalRecallInput.focus();
+          addMsg(firstQ, "chhotu");
+          lastReply = firstQ;
+          setStatus("Final recall round shuru! (" + finalRecallQueue.length + " sawaal)");
+          if (autoSpeakEl.checked) speakText(data.summary);
+        } else {
+          sessionClosed = true;
+          const scoreStr = data.recall_score + "/" + data.recall_total;
+          addSummaryCard("Session Complete", null, scoreStr);
+          setStatus("Session band ho gaya. Final recall score: " + scoreStr);
+          if (autoSpeakEl.checked) speakText(data.summary);
+        }
+      } catch (err) {
+        setStatus("Finish error: " + err.message);
+      }
+    });
+
+    document.getElementById("finalRecallForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const answer = finalRecallInput.value.trim();
+      if (!answer || !sessionId || !finalRecallActive) return;
+      finalRecallInput.value = "";
+      addMsg(answer, "teacher");
+      setStatus("Jawab check ho raha hai...", true);
+      try {
+        const r = await fetch("/api/session/" + sessionId + "/final-answer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ answer })
+        });
+        if (!r.ok) throw new Error(await r.text());
+        const data = await r.json();
+        const label = data.correct ? "Sahi jawab! " : "Alag jawab. ";
+        const scoreVal = data.done ? data.recall_score : data.score;
+        const totalVal = data.done ? data.recall_total : data.total;
+        const note = label + (data.detail || "") + " (Score: " + scoreVal + "/" + totalVal + ")";
+        addMsg("Score: " + scoreVal + "/" + totalVal, "chhotu", note, data.correct ? "verdict-ok" : "verdict-bad");
+        finalRecallScoreEl.textContent = "Score: " + scoreVal + "/" + totalVal + " | Baaki: " + data.remaining;
+        finalRecallQueue.shift();
+
+        if (data.done) {
+          finalRecallActive = false;
+          sessionClosed = true;
+          finalRecallBox.style.display = "none";
+          const scoreStr = data.recall_score + "/" + data.recall_total;
+          addSummaryCard("Session Band Ho Gaya", "Aapne Chhotu ko sab yaad dila diya!", scoreStr);
+          setStatus("Session band ho gaya! Final recall score: " + scoreStr);
+        } else {
+          const nextQ = finalRecallQueue[0];
+          finalRecallQuestionEl.textContent = nextQ;
+          finalRecallInput.focus();
+          addMsg(nextQ, "chhotu");
+          lastReply = nextQ;
+          setStatus(label + "Agla sawaal! (Baaki: " + data.remaining + ")");
+          if (autoSpeakEl.checked) speakText(nextQ);
+        }
+      } catch (err) {
+        setStatus("Final recall error: " + err.message);
+      }
+    });
+
+    document.getElementById("speakLast").addEventListener("click", () => speakText(lastReply));
+    document.getElementById("resetBtn").addEventListener("click", resetUI);
+    resetUI();
+  </script>
+</body>
+</html>
